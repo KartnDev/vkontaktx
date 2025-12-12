@@ -11,7 +11,6 @@
  * - Keyboard shortcuts (Space = play/pause, etc.)
  */
 
-import { useEffect } from "react";
 import { ListMusic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +25,6 @@ import { PlayerControls } from "./PlayerControls";
 import { ProgressBar } from "./ProgressBar";
 import { VolumeControl } from "./VolumeControl";
 import { QueuePanel } from "./QueuePanel";
-import { MOCK_TRACKS } from "../api/audioApi";
 
 export function MusicPlayer() {
   const {
@@ -49,19 +47,11 @@ export function MusicPlayer() {
     toggleMute,
     toggleShuffle,
     toggleRepeat,
-    setQueue,
     playFromQueue,
     removeFromQueue,
     clearQueue,
     toggleQueue,
   } = usePlayer();
-
-  // Load mock tracks on mount for demo (without autoplay)
-  useEffect(() => {
-    if (queue.length === 0) {
-      setQueue(MOCK_TRACKS, 0, false);
-    }
-  }, []);
 
   return (
     <>

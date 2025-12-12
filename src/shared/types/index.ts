@@ -34,15 +34,46 @@ export interface VKMessage {
   read_state: 0 | 1;
 }
 
+// VK Wall Post (for attachments)
+export interface VKWall {
+  id: number;
+  owner_id: number;
+  from_id: number;
+  date: number;
+  text: string;
+  attachments?: VKAttachment[];
+  likes?: {
+    count: number;
+    user_likes: 0 | 1;
+  };
+  reposts?: {
+    count: number;
+  };
+  views?: {
+    count: number;
+  };
+}
+
 // VK Attachment (simplified)
 export interface VKAttachment {
-  type: "photo" | "video" | "audio" | "doc" | "sticker" | "link";
+  type: "photo" | "video" | "audio" | "doc" | "sticker" | "link" | "wall" | "wall_reply" | "gift" | "market" | "poll";
   photo?: VKPhoto;
   video?: VKVideo;
   audio?: VKAudio;
   doc?: VKDoc;
   sticker?: VKSticker;
   link?: VKLink;
+  wall?: VKWall;
+  wall_reply?: VKWall;
+  gift?: VKGift;
+}
+
+// VK Gift
+export interface VKGift {
+  id: number;
+  thumb_256?: string;
+  thumb_96?: string;
+  thumb_48?: string;
 }
 
 export interface VKPhoto {

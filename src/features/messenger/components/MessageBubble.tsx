@@ -4,11 +4,22 @@
  * Individual message display component.
  */
 
-import { useMemo } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Check, CheckCheck, Clock, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { Check, CheckCheck, Clock, AlertCircle, MoreHorizontal, Reply, Forward, Copy, Trash2, Edit2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Message, VKAttachment } from "../types";
+
+// Common reaction emojis
+const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "😡"];
 
 interface MessageBubbleProps {
   message: Message;
@@ -17,6 +28,12 @@ interface MessageBubbleProps {
   avatarUrl?: string;
   avatarFallback?: string;
   className?: string;
+  onReply?: (message: Message) => void;
+  onForward?: (message: Message) => void;
+  onEdit?: (message: Message) => void;
+  onDelete?: (message: Message) => void;
+  onReaction?: (message: Message, reaction: string) => void;
+  onSelect?: (message: Message) => void;
 }
 
 export function MessageBubble({
@@ -26,7 +43,27 @@ export function MessageBubble({
   avatarUrl,
   avatarFallback = "?",
   className,
+  onReply,
+  onForward,
+  onEdit,
+  onDelete,
+  onReaction,
+  onSelect,
 }: MessageBubbleProps) {
+  const [showActions, setShowActions] = useState(false);
+  const [showReactions, setShowReactions] = useState(false);
+
+  const handleCopyText = useCallback(() => {
+    if (message.text) {
+      navigator.clipboard.writeText(message.text);
+    }
+  }, [message.text]);
+
+  const handleReaction = useCallback((reaction: string) => {
+    onReaction?.(message, reaction);
+    setShowReactions(false);
+  }, [message, onReaction]);
+
   // Format time
   const time = useMemo(() => {
     const date = new Date(message.date * 1000);
@@ -145,6 +182,116 @@ export function MessageBubble({
           </a>
         );
       }
+      case "wall":
+      case "wall_reply": {
+        const wall = attachment.wall || attachment.wall_reply;
+        if (!wall) return null;
+        const wallUrl = `https://vk.com/wall${wall.owner_id}_${wall.id}`;
+        return (
+          <a
+            key={index}
+            href={wallUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block p-3 bg-muted/50 rounded-md hover:bg-muted transition-colors border-l-2 border-primary"
+          >
+            <div className="text-xs text-muted-foreground mb-1">
+              {attachment.type === "wall" ? "Запись на стене" : "Комментарий"}
+            </div>
+            {wall.text && (
+              <div className="text-sm line-clamp-3">
+                {wall.text}
+              </div>
+            )}
+            {wall.attachments && wall.attachments.length > 0 && !wall.text && (
+              <div className="text-sm text-muted-foreground italic">
+                {wall.attachments.length} вложени{wall.attachments.length === 1 ? "е" : wall.attachments.length < 5 ? "я" : "й"}
+              </div>
+            )}
+            {wall.likes && (
+              <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+                <span>❤️ {wall.likes.count}</span>
+                {wall.reposts && <span>🔄 {wall.reposts.count}</span>}
+                {wall.views && <span>👁 {wall.views.count}</span>}
+              </div>
+            )}
+          </a>
+        );
+      }
+      case "gift": {
+        const gift = attachment.gift;
+        if (!gift) return null;
+        const imgUrl = gift.thumb_256 || gift.thumb_96 || gift.thumb_48;
+        return (
+          <div key={index} className="flex flex-col items-center gap-1">
+            {imgUrl && (
+              <img
+                src={imgUrl}
+                alt="Gift"
+                className="w-24 h-24 object-contain"
+              />
+            )}
+            <span className="text-xs text-muted-foreground">Подарок</span>
+          </div>
+        );
+      }
+      case "video": {
+        const video = attachment.video;
+        if (!video) return null;
+        const thumbnail = video.image?.[video.image.length - 1]?.url;
+        const videoUrl = `https://vk.com/video${video.owner_id}_${video.id}`;
+        return (
+          <a
+            key={index}
+            href={videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative block rounded-md overflow-hidden hover:opacity-90 transition-opacity"
+          >
+            {thumbnail && (
+              <img
+                src={thumbnail}
+                alt={video.title}
+                className="max-w-full max-h-48 object-cover"
+              />
+            )}
+            <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+              <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center">
+                <div className="w-0 h-0 border-t-[8px] border-t-transparent border-l-[14px] border-l-primary border-b-[8px] border-b-transparent ml-1" />
+              </div>
+            </div>
+            <div className="absolute bottom-2 left-2 right-2">
+              <div className="text-xs text-white truncate drop-shadow-md">{video.title}</div>
+              <div className="text-xs text-white/70 drop-shadow-md">
+                {Math.floor(video.duration / 60)}:{String(video.duration % 60).padStart(2, "0")}
+              </div>
+            </div>
+          </a>
+        );
+      }
+      case "audio": {
+        const audio = attachment.audio;
+        if (!audio) return null;
+        return (
+          <div
+            key={index}
+            className="flex items-center gap-2 p-2 bg-muted/50 rounded-md"
+          >
+            <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary">
+              🎵
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="truncate text-sm font-medium">{audio.title}</div>
+              <div className="text-xs text-muted-foreground truncate">
+                {audio.artist}
+              </div>
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {Math.floor(audio.duration / 60)}:{String(audio.duration % 60).padStart(2, "0")}
+            </div>
+          </div>
+        );
+      }
       default:
         return (
           <div
@@ -157,19 +304,28 @@ export function MessageBubble({
     }
   };
 
+  // Safely get attachments (may be undefined from API)
+  const attachments = message.attachments || [];
+
   // Check if message is sticker-only
   const isStickerOnly =
     !message.text &&
-    message.attachments.length === 1 &&
-    message.attachments[0].type === "sticker";
+    attachments.length === 1 &&
+    attachments[0].type === "sticker";
 
   return (
     <div
       className={cn(
-        "flex gap-2",
+        "flex gap-2 group relative",
         isOutgoing ? "flex-row-reverse" : "flex-row",
         className
       )}
+      onMouseEnter={() => setShowActions(true)}
+      onMouseLeave={() => {
+        setShowActions(false);
+        setShowReactions(false);
+      }}
+      onClick={() => onSelect?.(message)}
     >
       {/* Avatar */}
       {showAvatar && !isOutgoing && (
@@ -182,19 +338,117 @@ export function MessageBubble({
       {/* Message content */}
       <div
         className={cn(
-          "max-w-[70%] flex flex-col",
+          "max-w-[70%] flex flex-col relative",
           isOutgoing ? "items-end" : "items-start"
         )}
       >
+        {/* Action buttons */}
+        {showActions && (
+          <div
+            className={cn(
+              "absolute -top-8 flex items-center gap-1 bg-background border rounded-lg shadow-lg p-1 z-10",
+              isOutgoing ? "right-0" : "left-0"
+            )}
+          >
+            {/* Quick reactions */}
+            {showReactions ? (
+              <div className="flex items-center gap-0.5 px-1">
+                {REACTIONS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleReaction(emoji);
+                    }}
+                    className="hover:scale-125 transition-transform p-1 text-base"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowReactions(true);
+                  }}
+                >
+                  <span className="text-sm">😊</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onReply?.(message);
+                  }}
+                >
+                  <Reply className="w-4 h-4" />
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <MoreHorizontal className="w-4 h-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align={isOutgoing ? "end" : "start"}>
+                    <DropdownMenuItem onClick={() => onReply?.(message)}>
+                      <Reply className="w-4 h-4 mr-2" />
+                      Ответить
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => onForward?.(message)}>
+                      <Forward className="w-4 h-4 mr-2" />
+                      Переслать
+                    </DropdownMenuItem>
+                    {message.text && (
+                      <DropdownMenuItem onClick={handleCopyText}>
+                        <Copy className="w-4 h-4 mr-2" />
+                        Копировать текст
+                      </DropdownMenuItem>
+                    )}
+                    {isOutgoing && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => onEdit?.(message)}>
+                          <Edit2 className="w-4 h-4 mr-2" />
+                          Редактировать
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => onDelete?.(message)}
+                          className="text-destructive"
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          Удалить
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            )}
+          </div>
+        )}
+
         {/* Bubble */}
         <div
           className={cn(
-            "rounded-2xl px-3 py-2",
+            "rounded-2xl px-3 py-2 cursor-pointer transition-opacity",
             isStickerOnly
               ? "bg-transparent"
               : isOutgoing
               ? "bg-primary text-primary-foreground rounded-tr-sm"
-              : "bg-muted rounded-tl-sm"
+              : "bg-muted rounded-tl-sm",
+            message.isSelected && "ring-2 ring-primary"
           )}
         >
           {/* Text */}
@@ -205,14 +459,14 @@ export function MessageBubble({
           )}
 
           {/* Attachments */}
-          {message.attachments.length > 0 && (
+          {attachments.length > 0 && (
             <div
               className={cn(
                 "flex flex-col gap-2",
                 message.text && "mt-2"
               )}
             >
-              {message.attachments.map((attachment, index) =>
+              {attachments.map((attachment, index) =>
                 renderAttachment(attachment, index)
               )}
             </div>

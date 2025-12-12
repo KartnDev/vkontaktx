@@ -39,7 +39,12 @@ export function PostCard({ post, isRepost = false }: PostCardProps) {
       )}
     >
       {/* Post header */}
-      <PostHeader author={post.author} date={formattedDate} />
+      <PostHeader
+        author={post.author}
+        date={formattedDate}
+        postId={post.id}
+        ownerId={post.owner_id}
+      />
 
       {/* Post text */}
       <PostContent
@@ -89,7 +94,12 @@ function RepostCard({ post }: { post: FeedItemWithAuthor }) {
   return (
     <div className="border border-border rounded-lg overflow-hidden bg-muted/30">
       {/* Repost header */}
-      <PostHeader author={post.author} date={formattedDate} />
+      <PostHeader
+        author={post.author}
+        date={formattedDate}
+        postId={post.id}
+        ownerId={post.owner_id}
+      />
 
       {/* Repost text */}
       <PostContent
