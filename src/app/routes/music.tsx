@@ -20,7 +20,7 @@ import { usePlayerStore } from "@/features/music/store/playerStore";
  * Complete music library with playlists and controls
  */
 export function MusicPage() {
-  const { currentTrack, isPlaying, togglePlay } = usePlayerStore();
+  const { currentTrack, isPlaying, toggle: togglePlay } = usePlayerStore();
 
   return (
     <div className="flex flex-col h-full">

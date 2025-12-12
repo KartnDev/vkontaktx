@@ -35,5 +35,14 @@ export default defineConfig(async () => ({
       // 3. tell Vite to ignore watching `src-tauri`
       ignored: ["**/src-tauri/**"],
     },
+    // Proxy VK API requests to bypass CORS in development
+    proxy: {
+      "/vkapi": {
+        target: "https://api.vk.com",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/vkapi/, ""),
+        secure: true,
+      },
+    },
   },
 }));

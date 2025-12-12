@@ -7,7 +7,7 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { AuthStore, User } from '../types';
+import type { AuthStore } from '../types';
 import { setAccessToken as setVkClientToken } from '@/shared/api/vk/client';
 import { fetchCurrentUser } from '../api/authApi';
 

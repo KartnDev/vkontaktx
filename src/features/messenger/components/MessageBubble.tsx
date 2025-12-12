@@ -65,7 +65,7 @@ export function MessageBubble({
     switch (attachment.type) {
       case "photo": {
         const photo = attachment.photo;
-        if (!photo) return null;
+        if (!photo || !photo.sizes || photo.sizes.length === 0) return null;
         // Get best size
         const bestSize =
           photo.sizes.find((s) => s.type === "x") ||
@@ -83,7 +83,7 @@ export function MessageBubble({
       }
       case "sticker": {
         const sticker = attachment.sticker;
-        if (!sticker) return null;
+        if (!sticker || !sticker.images || sticker.images.length === 0) return null;
         const stickerImg =
           sticker.images.find((i) => i.width === 128) ||
           sticker.images[sticker.images.length - 1];
